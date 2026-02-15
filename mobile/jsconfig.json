@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"]
+    },
+    "ignoreDeprecations": "6.0"
+  },
+  "extends": "expo/tsconfig.base",
+  "include": [
+    "**/*.js",
+    "**/*.jsx",
+    ".expo/types/**/*.js",
+    "expo-env.d.js",
+    "app/search.jsx",
+    "app/profile.jsx",
+    "app/index.jsx",
+    "app/bookmarks.jsx",
+    "app/_layout.jsx"
+  ]
+}

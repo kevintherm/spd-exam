@@ -1,0 +1,38 @@
+.app {
+  min-height: 100vh;
+}
+
+/* Page Navigator (Demo Helper) */
+.page-navigator {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 9999;
+  border: 2px solid var(--border-color);
+}
+
+.page-navigator button {
+  padding: 0.5rem 1rem;
+  background: var(--gray-100);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  font-family: inherit;
+  color: var(--text-primary);
+}
+
+.page-navigator button:hover {
+  background: var(--primary-pink);
+  color: var(--white);
+  transform: translateX(-4px);
+}
