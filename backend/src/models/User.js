@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema({
         required: true,
         select: false,
     },
+    student_id: String,
     role: {
         type: String,
         required: true,

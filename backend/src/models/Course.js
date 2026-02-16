@@ -1,10 +1,43 @@
 import mongoose from "mongoose";
 
+const commentSchema = new mongoose.Schema({
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+    },
+    comment: {
+        type: String,
+        required: true
+    }
+}, { timestamps: true });
+
+const materialSchema = new mongoose.Schema({
+    title: {
+        type: String,
+        required: true
+    },
+    description: String,
+    type: {
+        type: String,
+        enum: ["PDF", "Video", "Article"],
+        default: "PDF"
+    },
+    url: {
+        type: String,
+        required: true
+    },
+    comments: {
+        type: [commentSchema],
+        default: [],
+    },
+}, { timestamps: true });
+
 const courseSchema = new mongoose.Schema({
     owner: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
-        required: true,
+        required: false,
     },
     title: String,
     description: String,
@@ -14,40 +47,7 @@ const courseSchema = new mongoose.Schema({
         default: "Active",
     },
     materials: {
-        type: [
-            {
-                title: {
-                    type: String,
-                    required: true
-                },
-                description: String,
-                type: {
-                    type: String,
-                    enum: ["PDF", "Video", "Article"],
-                    default: "PDF"
-                },
-                url: {
-                    type: String,
-                    required: true
-                },
-                comments: {
-                    type: [
-                        {
-                            user: {
-                                type: mongoose.Schema.Types.ObjectId,
-                                ref: "User",
-                                required: true,
-                            },
-                            comment: {
-                                type: String,
-                                required: true
-                            }
-                        }
-                    ],
-                    default: [],
-                },
-            }
-        ],
+        type: [materialSchema],
         default: [],
     },
     students: {

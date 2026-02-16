@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { courseAPI } from '../lib/api';
 
-const useCourseStore = create((set, get) => ({
+const useCourseStore = create((set) => ({
   courses: [],
   currentCourse: null,
   isLoading: false,
@@ -12,7 +12,7 @@ const useCourseStore = create((set, get) => ({
     try {
       const response = await courseAPI.getAll();
       set({
-        courses: response.data,
+        courses: response.data.data,
         isLoading: false,
       });
     } catch (error) {
@@ -28,7 +28,7 @@ const useCourseStore = create((set, get) => ({
     try {
       const response = await courseAPI.getById(courseId);
       set({
-        currentCourse: response.data,
+        currentCourse: response.data.data,
         isLoading: false,
       });
     } catch (error) {
@@ -44,10 +44,10 @@ const useCourseStore = create((set, get) => ({
     try {
       const response = await courseAPI.create(courseData);
       set((state) => ({
-        courses: [...state.courses, response.data],
+        courses: [...state.courses, response.data.data],
         isLoading: false,
       }));
-      return { success: true, data: response.data };
+      return { success: true, data: response.data.data };
     } catch (error) {
       const errorMessage = error.response?.data?.message || 'Failed to create course';
       set({
@@ -64,12 +64,12 @@ const useCourseStore = create((set, get) => ({
       const response = await courseAPI.update(courseId, courseData);
       set((state) => ({
         courses: state.courses.map((course) =>
-          course.id === courseId ? response.data : course
+          course._id === courseId ? response.data.data : course
         ),
-        currentCourse: state.currentCourse?.id === courseId ? response.data : state.currentCourse,
+        currentCourse: state.currentCourse?._id === courseId ? response.data.data : state.currentCourse,
         isLoading: false,
       }));
-      return { success: true, data: response.data };
+      return { success: true, data: response.data.data };
     } catch (error) {
       const errorMessage = error.response?.data?.message || 'Failed to update course';
       set({
@@ -85,8 +85,8 @@ const useCourseStore = create((set, get) => ({
     try {
       await courseAPI.delete(courseId);
       set((state) => ({
-        courses: state.courses.filter((course) => course.id !== courseId),
-        currentCourse: state.currentCourse?.id === courseId ? null : state.currentCourse,
+        courses: state.courses.filter((course) => course._id !== courseId),
+        currentCourse: state.currentCourse?._id === courseId ? null : state.currentCourse,
         isLoading: false,
       }));
       return { success: true };

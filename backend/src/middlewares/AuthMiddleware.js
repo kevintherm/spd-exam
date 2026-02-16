@@ -5,7 +5,7 @@ export default function AuthMiddleware(req, res, next) {
     const authHeader = req.headers.authorization;
 
     if (!authHeader?.startsWith("Bearer "))
-        throw new AppError("Unauthenticated.", 403);
+        throw new AppError("Unauthenticated.", 401);
 
     const token = authHeader.split(" ")[1];
 

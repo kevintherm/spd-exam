@@ -11,10 +11,16 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    try {
+      const authStorage = localStorage.getItem('auth-storage');
+      if (authStorage) {
+        const parsed = JSON.parse(authStorage);
+        const token = parsed?.state?.token;
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+      }
+    } catch (e) {}
     return config;
   },
   (error) => {
@@ -25,10 +31,11 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/#login';
+    const isAuthRoute = error.config?.url?.includes('/authenticate') || 
+                        (error.config?.url?.includes('/users') && error.config?.method === 'post');
+    if (error.response?.status === 401 && !isAuthRoute) {
+      localStorage.removeItem('auth-storage');
+      window.location.href = '/login';
     }
     return Promise.reject(error);
   }
@@ -54,12 +61,6 @@ export const materialAPI = {
   getById: (courseId, materialId) => api.get(`/api/courses/${courseId}/materials/${materialId}`),
   update: (courseId, materialId, materialData) => api.put(`/api/courses/${courseId}/materials/${materialId}`, materialData),
   delete: (courseId, materialId) => api.delete(`/api/courses/${courseId}/materials/${materialId}`),
-};
-
-export const commentAPI = {
-  getAll: (courseId, materialId) => api.get(`/api/courses/${courseId}/materials/${materialId}/comments`),
-  create: (courseId, materialId, commentData) => api.post(`/api/courses/${courseId}/materials/${materialId}/comments`, commentData),
-  delete: (courseId, materialId, commentId) => api.delete(`/api/courses/${courseId}/materials/${materialId}/comments/${commentId}`),
 };
 
 export default api;

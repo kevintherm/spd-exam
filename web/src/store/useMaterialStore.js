@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import { materialAPI, commentAPI } from '../lib/api';
+import { materialAPI } from '../lib/api';
 
 const useMaterialStore = create((set, get) => ({
   materials: [],
+  selectedMaterial: null,
   currentMaterial: null,
-  comments: [],
   isLoading: false,
   error: null,
 
@@ -12,43 +12,91 @@ const useMaterialStore = create((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await materialAPI.getAll(courseId);
-      set({
-        materials: response.data,
-        isLoading: false,
-      });
+      const rawMaterials = response.data.data || response.data || [];
+      const materials = Array.isArray(rawMaterials) ? rawMaterials.map(m => ({
+        ...m,
+        id: m._id,
+        courseId: courseId,
+        thumbnailUrl: m.url,
+      })) : [];
+      set({ materials, isLoading: false });
     } catch (error) {
       set({
-        error: error.response?.data?.message || 'Failed to fetch materials',
         isLoading: false,
+        error: error.response?.data?.message || "Failed to fetch materials",
       });
     }
   },
 
-  fetchMaterialById: async (courseId, materialId) => {
+  fetchAllMaterials: async (courses) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await materialAPI.getById(courseId, materialId);
-      set({
-        currentMaterial: response.data,
-        isLoading: false,
+      const promises = courses.map(course => materialAPI.getAll(course._id || course.id));
+      const responses = await Promise.all(promises);
+      
+      const allMaterials = responses.flatMap((response, index) => {
+        const courseId = courses[index]._id || courses[index].id;
+        const rawMaterials = response.data.data || response.data || [];
+        return Array.isArray(rawMaterials) ? rawMaterials.map(m => ({
+          ...m,
+          id: m._id,
+          courseId: courseId,
+          thumbnailUrl: m.url,
+        })) : [];
       });
+      
+      set({ materials: allMaterials, isLoading: false });
     } catch (error) {
       set({
-        error: error.response?.data?.message || 'Failed to fetch material',
         isLoading: false,
+        error: error.response?.data?.message || "Failed to fetch all materials",
       });
     }
   },
 
+  fetchMaterial: async (courseId, materialId) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await materialAPI.getAll(courseId);
+      const rawMaterials = response.data.data || response.data || [];
+      const materials = Array.isArray(rawMaterials) ? rawMaterials.map(m => ({
+        ...m,
+        id: m._id,
+        courseId: courseId,
+        thumbnailUrl: m.url,
+      })) : [];
+
+      const foundMaterial = materials.find(m => String(m.id) === String(materialId));
+
+      if (!foundMaterial) {
+         throw new Error('Material not found');
+      }
+
+      set({ 
+        selectedMaterial: foundMaterial, 
+        currentMaterial: foundMaterial,
+        isLoading: false 
+      });
+    } catch (error) {
+      set({
+        isLoading: false,
+        error: error.response?.data?.message || "Failed to fetch material",
+      });
+    }
+  },
+  
   createMaterial: async (courseId, materialData) => {
     set({ isLoading: true, error: null });
     try {
       const response = await materialAPI.create(courseId, materialData);
+      const newData = response.data.data || response.data;
+      const formatted = { ...newData, id: newData._id };
+      
       set((state) => ({
-        materials: [...state.materials, response.data],
+        materials: [...state.materials, formatted],
         isLoading: false,
       }));
-      return { success: true, data: response.data };
+      return { success: true, data: formatted };
     } catch (error) {
       const errorMessage = error.response?.data?.message || 'Failed to create material';
       set({
@@ -63,14 +111,18 @@ const useMaterialStore = create((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await materialAPI.update(courseId, materialId, materialData);
+      const newData = response.data.data || response.data;
+      const formatted = { ...newData, id: newData._id };
+
       set((state) => ({
         materials: state.materials.map((material) =>
-          material.id === materialId ? response.data : material
+          material.id === materialId ? formatted : material
         ),
-        currentMaterial: state.currentMaterial?.id === materialId ? response.data : state.currentMaterial,
+        selectedMaterial: state.selectedMaterial?.id === materialId ? formatted : state.selectedMaterial,
+        currentMaterial: state.currentMaterial?.id === materialId ? formatted : state.currentMaterial,
         isLoading: false,
       }));
-      return { success: true, data: response.data };
+      return { success: true, data: formatted };
     } catch (error) {
       const errorMessage = error.response?.data?.message || 'Failed to update material';
       set({
@@ -87,6 +139,7 @@ const useMaterialStore = create((set, get) => ({
       await materialAPI.delete(courseId, materialId);
       set((state) => ({
         materials: state.materials.filter((material) => material.id !== materialId),
+        selectedMaterial: state.selectedMaterial?.id === materialId ? null : state.selectedMaterial,
         currentMaterial: state.currentMaterial?.id === materialId ? null : state.currentMaterial,
         isLoading: false,
       }));
@@ -100,59 +153,9 @@ const useMaterialStore = create((set, get) => ({
       return { success: false, error: errorMessage };
     }
   },
-
-  fetchComments: async (courseId, materialId) => {
-    set({ isLoading: true, error: null });
-    try {
-      const response = await commentAPI.getAll(courseId, materialId);
-      set({
-        comments: response.data,
-        isLoading: false,
-      });
-    } catch (error) {
-      set({
-        error: error.response?.data?.message || 'Failed to fetch comments',
-        isLoading: false,
-      });
-    }
-  },
-
-  createComment: async (courseId, materialId, commentData) => {
-    set({ isLoading: true, error: null });
-    try {
-      const response = await commentAPI.create(courseId, materialId, commentData);
-      set((state) => ({
-        comments: [...state.comments, response.data],
-        isLoading: false,
-      }));
-      return { success: true, data: response.data };
-    } catch (error) {
-      const errorMessage = error.response?.data?.message || 'Failed to create comment';
-      set({
-        error: errorMessage,
-        isLoading: false,
-      });
-      return { success: false, error: errorMessage };
-    }
-  },
-
-  deleteComment: async (courseId, materialId, commentId) => {
-    set({ isLoading: true, error: null });
-    try {
-      await commentAPI.delete(courseId, materialId, commentId);
-      set((state) => ({
-        comments: state.comments.filter((comment) => comment.id !== commentId),
-        isLoading: false,
-      }));
-      return { success: true };
-    } catch (error) {
-      const errorMessage = error.response?.data?.message || 'Failed to delete comment';
-      set({
-        error: errorMessage,
-        isLoading: false,
-      });
-      return { success: false, error: errorMessage };
-    }
+  
+  fetchMaterialById: async (courseId, materialId) => {
+      return get().fetchMaterial(courseId, materialId);
   },
 
   clearError: () => set({ error: null }),
